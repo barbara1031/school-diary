@@ -14,7 +14,6 @@
     .font-month {
       font-family: 'Fredoka', sans-serif;
     }
-    /* 復古月曆配色 */
     .cal-paper {
       background-color: #faf6e6;
       border: 4px solid #78b3bd;
@@ -37,15 +36,15 @@
 
   <div class="max-w-5xl mx-auto space-y-3">
 
-    <!-- 頂部工具列（模式切換、復原、月份切換） -->
+    <!-- 頂部工具列 -->
     <header class="flex flex-wrap items-center justify-between gap-2 px-1">
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
         <span class="text-lg font-bold text-[#2f7d5b]">📘 班級線上聯絡簿</span>
         <span id="modeBadge" class="text-xs bg-[#2f7d5b]/15 text-[#2f7d5b] font-bold px-2.5 py-0.5 rounded-full">瀏覽模式</span>
+        <span id="userBadge" class="hidden text-xs bg-white/80 text-stone-600 border border-[#d6cfb6] px-2.5 py-0.5 rounded-full font-medium"></span>
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
-        <!-- 復原按鈕 -->
         <button id="undoHeaderBtn" class="hidden bg-[#c87a29] hover:bg-[#b06920] text-white px-3 py-1.5 rounded-lg text-sm font-bold shadow-sm transition flex items-center gap-1">
           <span>↩️</span> 復原
         </button>
@@ -54,7 +53,6 @@
           回到本月
         </button>
 
-        <!-- 編輯模式切換 -->
         <button id="toggleEditModeBtn" class="bg-[#2f7d5b] hover:bg-[#246348] text-white px-3.5 py-1.5 rounded-lg text-sm font-bold shadow-sm transition">
           進入編輯模式
         </button>
@@ -63,8 +61,6 @@
 
     <!-- 復古月曆主體 -->
     <main class="cal-paper rounded-2xl shadow-lg overflow-hidden">
-      
-      <!-- 月份大標題與上下月切換 -->
       <div class="flex items-center justify-between px-4 sm:px-8 pt-6 pb-3">
         <button id="prevMonthBtn" class="text-[#c87a29] hover:bg-[#ede5cb] w-10 h-10 rounded-full flex items-center justify-center text-xl font-bold transition" title="上個月">
           ◀
@@ -82,7 +78,6 @@
         </button>
       </div>
 
-      <!-- 星期標題列 (Sun. ~ Sat.) -->
       <div class="grid grid-cols-7 text-center font-bold cal-orange text-xs sm:text-sm py-2 border-b-2 cal-border">
         <div>Sun.</div>
         <div>Mon.</div>
@@ -93,21 +88,47 @@
         <div>Sat.</div>
       </div>
 
-      <!-- 月曆格子區 -->
-      <div id="calendarGrid" class="grid grid-cols-7 auto-rows-fr">
-        <!-- 由 JS 動態產生 -->
-      </div>
-
+      <div id="calendarGrid" class="grid grid-cols-7 auto-rows-fr"></div>
     </main>
 
-    <!-- 底部提示小字 -->
     <p class="text-center text-xs text-stone-500">
-      點擊任何日期即可查看當天完整事項；若要新增、編輯或刪除，請先點右上角「進入編輯模式」。
+      點擊任何日期即可查看當天完整事項；若要新增、編輯或刪除，請先點右上角「進入編輯模式」並登入。
     </p>
 
   </div>
 
-  <!-- 單日詳情視窗（點選日期格子後彈出） -->
+  <!-- 學生登入視窗 (Login Modal) -->
+  <div id="loginModal" class="fixed inset-0 bg-stone-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl border border-stone-200 overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-stone-100 bg-stone-50">
+        <h2 class="text-base font-bold text-[#2f7d5b]">學生登入編輯模式</h2>
+        <button type="button" id="closeLoginX" class="text-stone-400 hover:text-stone-600 text-xl leading-none px-1">&times;</button>
+      </div>
+
+      <form id="loginForm" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">姓名</label>
+          <input type="text" id="loginNameInput" required autocomplete="off"
+            class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#2f7d5b]/40 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">身分證末五碼</label>
+          <input type="password" id="loginLast5Input" required maxlength="5" minlength="5" inputmode="numeric"
+            class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#2f7d5b]/40 outline-none tracking-widest" />
+        </div>
+
+        <p id="loginErrorMsg" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-stone-100">
+          <button type="button" id="cancelLoginBtn" class="px-4 py-2 text-sm rounded-lg border border-stone-300 text-stone-600 hover:bg-stone-100 transition">取消</button>
+          <button type="submit" id="loginSubmitBtn" class="bg-[#2f7d5b] hover:bg-[#246348] text-white px-5 py-2 rounded-lg text-sm font-bold transition shadow-sm">登入</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 單日詳情視窗 -->
   <div id="dayModal" class="fixed inset-0 bg-stone-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
     <div class="bg-[#faf6e6] w-full max-w-lg rounded-2xl shadow-xl border-2 border-[#78b3bd] overflow-hidden flex flex-col max-h-[85vh]">
       <div class="flex items-center justify-between px-5 py-4 border-b cal-border bg-[#f2ebd4]">
@@ -115,9 +136,7 @@
         <button type="button" id="closeDayModalX" class="text-stone-500 hover:text-stone-800 text-2xl leading-none px-1">&times;</button>
       </div>
 
-      <div id="dayModalList" class="p-5 space-y-3 overflow-y-auto flex-1">
-        <!-- 該日事項列表 -->
-      </div>
+      <div id="dayModalList" class="p-5 space-y-3 overflow-y-auto flex-1"></div>
 
       <div class="px-5 py-3 border-t cal-border bg-[#f2ebd4] flex items-center justify-between gap-2">
         <button type="button" id="dayModalCloseBtn" class="px-4 py-2 text-sm rounded-lg border border-[#d6cfb6] bg-white text-stone-600 hover:bg-stone-50 transition">
@@ -141,7 +160,6 @@
       <form id="entryForm" class="p-5 space-y-4">
         <input type="hidden" id="editId" />
 
-        <!-- 日期點選 + 自動顯示星期幾 -->
         <div>
           <label class="block text-xs font-medium text-stone-600 mb-1">日期</label>
           <div class="flex items-center gap-2">
@@ -192,12 +210,15 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { 
+      getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged 
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { 
       getFirestore, collection, addDoc, updateDoc, deleteDoc, setDoc, doc, 
       onSnapshot, serverTimestamp 
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     // ⚠️ 請將這裡替換成你自己的 Firebase 專案設定
-   // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+    // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
   apiKey: "AIzaSyA2YBEhjX_qR5E-uGZBERipqExfMx40AX0",
   authDomain: "school-diary-20aac.firebaseapp.com",
@@ -209,6 +230,7 @@ const firebaseConfig = {
 };
 
     const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
     const db = getFirestore(app);
     const entriesCol = collection(db, "entries");
 
@@ -228,8 +250,9 @@ const firebaseConfig = {
     // 狀態變數
     const now = new Date();
     let currentYear = now.getFullYear();
-    let currentMonth = now.getMonth(); // 0 ~ 11
+    let currentMonth = now.getMonth();
     let isEditMode = false;
+    let currentUserName = "";
     let allItems = [];
     let activeDayStr = "";
     let undoStack = [];
@@ -237,11 +260,20 @@ const firebaseConfig = {
 
     // DOM 元素
     const modeBadge = document.getElementById("modeBadge");
+    const userBadge = document.getElementById("userBadge");
     const toggleEditModeBtn = document.getElementById("toggleEditModeBtn");
     const undoHeaderBtn = document.getElementById("undoHeaderBtn");
     const monthTitle = document.getElementById("monthTitle");
     const yearSubtitle = document.getElementById("yearSubtitle");
     const calendarGrid = document.getElementById("calendarGrid");
+
+    // 登入 Modal
+    const loginModal = document.getElementById("loginModal");
+    const loginForm = document.getElementById("loginForm");
+    const loginNameInput = document.getElementById("loginNameInput");
+    const loginLast5Input = document.getElementById("loginLast5Input");
+    const loginErrorMsg = document.getElementById("loginErrorMsg");
+    const loginSubmitBtn = document.getElementById("loginSubmitBtn");
 
     // 單日詳情 Modal
     const dayModal = document.getElementById("dayModal");
@@ -290,17 +322,70 @@ const firebaseConfig = {
       return `星期${weekdays[dt.getDay()]}`;
     }
 
-    // 渲染復古月曆
+    // 監聽登入狀態
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        isEditMode = true;
+        currentUserName = (user.email || "").split("@")[0];
+      } else {
+        isEditMode = false;
+        currentUserName = "";
+        undoStack = [];
+      }
+      updateModeUI();
+    });
+
+    // 登入視窗開關
+    function openLoginModal() {
+      loginForm.reset();
+      loginErrorMsg.classList.add("hidden");
+      loginSubmitBtn.disabled = false;
+      loginModal.classList.remove("hidden");
+      loginModal.classList.add("flex");
+      loginNameInput.focus();
+    }
+
+    function closeLoginModal() {
+      loginModal.classList.add("hidden");
+      loginModal.classList.remove("flex");
+      loginForm.reset();
+      loginErrorMsg.classList.add("hidden");
+      loginSubmitBtn.disabled = false;
+    }
+
+    // 送出登入
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = loginNameInput.value.trim();
+      const last5 = loginLast5Input.value.trim();
+      if (!name || last5.length !== 5) return;
+
+      loginSubmitBtn.disabled = true;
+      loginErrorMsg.classList.add("hidden");
+
+      const fakeEmail = `${name}@class.local`;
+      const fakePassword = `id${last5}`;
+
+      try {
+        await signInWithEmailAndPassword(auth, fakeEmail, fakePassword);
+        closeLoginModal();
+      } catch (err) {
+        loginErrorMsg.textContent = "姓名或身分證末五碼錯誤，請重新確認。";
+        loginErrorMsg.classList.remove("hidden");
+      } finally {
+        loginSubmitBtn.disabled = false;
+      }
+    });
+
+    // 渲染月曆
     function renderCalendar() {
       monthTitle.textContent = monthNames[currentMonth];
       yearSubtitle.textContent = currentYear;
       calendarGrid.innerHTML = "";
 
-      const firstDayOfWeek = new Date(currentYear, currentMonth, 1).getDay(); // 0=Sun
+      const firstDayOfWeek = new Date(currentYear, currentMonth, 1).getDay();
       const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
       const todayStr = getTodayString();
-
-      // 補齊 7 的倍數格子
       const totalCells = Math.ceil((firstDayOfWeek + daysInMonth) / 7) * 7;
 
       for (let i = 0; i < totalCells; i++) {
@@ -310,7 +395,6 @@ const firebaseConfig = {
         cell.className = `min-h-[92px] sm:min-h-[120px] p-1 sm:p-2 border-b cal-border ${isLastCol ? "" : "border-r"} transition`;
 
         if (dayNum < 1 || dayNum > daysInMonth) {
-          // 非本月空白格
           cell.classList.add("bg-[#f4efdc]/50");
           calendarGrid.appendChild(cell);
           continue;
@@ -327,7 +411,6 @@ const firebaseConfig = {
           cell.classList.add("ring-2", "ring-inset", "ring-[#2f7d5b]/50", "bg-[#eef5ee]/60");
         }
 
-        // 日期數字
         const numRow = document.createElement("div");
         numRow.className = "flex items-center justify-between";
         numRow.innerHTML = `
@@ -338,7 +421,6 @@ const firebaseConfig = {
         `;
         cell.appendChild(numRow);
 
-        // 格子內的事項標籤
         const listContainer = document.createElement("div");
         listContainer.className = "space-y-1 overflow-hidden";
 
@@ -358,15 +440,12 @@ const firebaseConfig = {
         }
 
         cell.appendChild(listContainer);
-
-        // 點擊日期格子 -> 開啟該日詳情視窗
         cell.addEventListener("click", () => openDayModal(dateStr));
-
         calendarGrid.appendChild(cell);
       }
     }
 
-    // 開啟單日詳情視窗
+    // 單日詳情視窗
     function openDayModal(dateStr) {
       activeDayStr = dateStr;
       dayModalTitle.textContent = formatDateWithWeekday(dateStr);
@@ -446,7 +525,7 @@ const firebaseConfig = {
       });
     }
 
-    // 新增/編輯視窗開關（修正：每次開啟與關閉都強制解鎖儲存按鈕）
+    // 新增/編輯視窗開關
     function openEntryModal(isEdit = false) {
       submitBtn.disabled = false;
       if (!isEdit) {
@@ -468,16 +547,19 @@ const firebaseConfig = {
       submitBtn.disabled = false;
     }
 
-    // 模式切換
+    // 更新模式介面
     function updateModeUI() {
       if (isEditMode) {
         modeBadge.textContent = "編輯模式";
         modeBadge.className = "text-xs bg-amber-300 text-amber-950 font-bold px-2.5 py-0.5 rounded-full";
-        toggleEditModeBtn.textContent = "結束編輯模式";
+        userBadge.textContent = currentUserName;
+        userBadge.classList.remove("hidden");
+        toggleEditModeBtn.textContent = "登出並結束編輯";
         toggleEditModeBtn.className = "bg-amber-400 hover:bg-amber-300 text-amber-950 px-3.5 py-1.5 rounded-lg text-sm font-bold shadow-sm transition";
       } else {
         modeBadge.textContent = "瀏覽模式";
         modeBadge.className = "text-xs bg-[#2f7d5b]/15 text-[#2f7d5b] font-bold px-2.5 py-0.5 rounded-full";
+        userBadge.classList.add("hidden");
         toggleEditModeBtn.textContent = "進入編輯模式";
         toggleEditModeBtn.className = "bg-[#2f7d5b] hover:bg-[#246348] text-white px-3.5 py-1.5 rounded-lg text-sm font-bold shadow-sm transition";
       }
@@ -535,9 +617,10 @@ const firebaseConfig = {
       if (!dayModal.classList.contains("hidden")) renderDayModalList();
     });
 
-    // 儲存表單（修正：先關閉輸入視窗，背景寫入 Firebase，解決第 2 次儲存無反應問題）
+    // 儲存表單
     entryForm.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!isEditMode) return;
 
       const currentEditId = editIdInput.value;
       const data = {
@@ -548,14 +631,10 @@ const firebaseConfig = {
         updatedAt: serverTimestamp()
       };
 
-      if (!data.date || !data.subject || !data.content) {
-        return;
-      }
+      if (!data.date || !data.subject || !data.content) return;
 
-      // 1. 按下儲存後，立刻關閉輸入小視窗
       closeEntryModal();
 
-      // 2. 背景寫入 Firebase Firestore
       try {
         if (currentEditId) {
           const oldItem = allItems.find((x) => x.id === currentEditId);
@@ -597,7 +676,18 @@ const firebaseConfig = {
       renderCalendar();
     });
 
-    toggleEditModeBtn.addEventListener("click", () => { isEditMode = !isEditMode; updateModeUI(); });
+    toggleEditModeBtn.addEventListener("click", async () => {
+      if (isEditMode) {
+        await signOut(auth);
+      } else {
+        openLoginModal();
+      }
+    });
+
+    document.getElementById("closeLoginX").addEventListener("click", closeLoginModal);
+    document.getElementById("cancelLoginBtn").addEventListener("click", closeLoginModal);
+    loginModal.addEventListener("click", (e) => { if (e.target === loginModal) closeLoginModal(); });
+
     undoHeaderBtn.addEventListener("click", performUndo);
     undoToastBtn.addEventListener("click", performUndo);
 
