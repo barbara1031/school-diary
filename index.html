@@ -97,7 +97,7 @@
 
   </div>
 
-  <!-- 學生登入視窗 (Login Modal) -->
+  <!-- 學生登入視窗 (下拉式選單選姓名) -->
   <div id="loginModal" class="fixed inset-0 bg-stone-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl border border-stone-200 overflow-hidden">
       <div class="flex items-center justify-between px-5 py-4 border-b border-stone-100 bg-stone-50">
@@ -108,8 +108,10 @@
       <form id="loginForm" class="p-5 space-y-4">
         <div>
           <label class="block text-xs font-medium text-stone-600 mb-1">姓名</label>
-          <input type="text" id="loginNameInput" required autocomplete="off"
-            class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#2f7d5b]/40 outline-none" />
+          <select id="loginNameSelect" required
+            class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#2f7d5b]/40 outline-none bg-white cursor-pointer">
+            <option value="">-- 請選擇姓名 --</option>
+          </select>
         </div>
 
         <div>
@@ -217,8 +219,8 @@
       onSnapshot, serverTimestamp 
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // ⚠️ 請將這裡替換成你自己的 Firebase 專案設定
-    // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+    // ⚠️ 1. 請將這裡替換成你自己的 Firebase 專案設定
+ // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
   apiKey: "AIzaSyA2YBEhjX_qR5E-uGZBERipqExfMx40AX0",
   authDomain: "school-diary-20aac.firebaseapp.com",
@@ -228,6 +230,12 @@ const firebaseConfig = {
   appId: "1:446949656848:web:f76f7762c40bcc853d3d95",
   measurementId: "G-TVHT0ZPX9Y"
 };
+    // ⚠️ 2. 請在這裡填入你們班的學生姓名（只有姓名，不含身分證末五碼）
+    const studentNames = [
+      "王小明",
+      "陳小華",
+      "林大雄"
+    ];
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -270,10 +278,18 @@ const firebaseConfig = {
     // 登入 Modal
     const loginModal = document.getElementById("loginModal");
     const loginForm = document.getElementById("loginForm");
-    const loginNameInput = document.getElementById("loginNameInput");
+    const loginNameSelect = document.getElementById("loginNameSelect");
     const loginLast5Input = document.getElementById("loginLast5Input");
     const loginErrorMsg = document.getElementById("loginErrorMsg");
     const loginSubmitBtn = document.getElementById("loginSubmitBtn");
+
+    // 將學生名單填入下拉式選單
+    studentNames.forEach((name) => {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      loginNameSelect.appendChild(opt);
+    });
 
     // 單日詳情 Modal
     const dayModal = document.getElementById("dayModal");
@@ -342,7 +358,7 @@ const firebaseConfig = {
       loginSubmitBtn.disabled = false;
       loginModal.classList.remove("hidden");
       loginModal.classList.add("flex");
-      loginNameInput.focus();
+      loginNameSelect.focus();
     }
 
     function closeLoginModal() {
@@ -356,7 +372,7 @@ const firebaseConfig = {
     // 送出登入
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const name = loginNameInput.value.trim();
+      const name = loginNameSelect.value;
       const last5 = loginLast5Input.value.trim();
       if (!name || last5.length !== 5) return;
 
@@ -607,15 +623,22 @@ const firebaseConfig = {
       }
     }
 
-    // 即時監聽 Firestore
-    onSnapshot(entriesCol, (snapshot) => {
-      allItems = [];
-      snapshot.forEach((docSnap) => {
-        allItems.push({ id: docSnap.id, ...docSnap.data() });
-      });
-      renderCalendar();
-      if (!dayModal.classList.contains("hidden")) renderDayModalList();
-    });
+    // 即時監聽 Firestore（加上錯誤捕捉，若權限規則未開放讀取會跳出提醒）
+    onSnapshot(
+      entriesCol,
+      (snapshot) => {
+        allItems = [];
+        snapshot.forEach((docSnap) => {
+          allItems.push({ id: docSnap.id, ...docSnap.data() });
+        });
+        renderCalendar();
+        if (!dayModal.classList.contains("hidden")) renderDayModalList();
+      },
+      (error) => {
+        console.error("Firestore 讀取錯誤：", error);
+        alert("無法讀取聯絡簿資料，請確認 Firebase Firestore 規則已設定為 allow read: if true;");
+      }
+    );
 
     // 儲存表單
     entryForm.addEventListener("submit", async (e) => {
