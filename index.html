@@ -207,6 +207,7 @@ const firebaseConfig = {
   appId: "1:446949656848:web:f76f7762c40bcc853d3d95",
   measurementId: "G-TVHT0ZPX9Y"
 };
+
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const entriesCol = collection(db, "entries");
@@ -445,8 +446,9 @@ const firebaseConfig = {
       });
     }
 
-    // 新增/編輯視窗開關
+    // 新增/編輯視窗開關（修正：每次開啟與關閉都強制解鎖儲存按鈕）
     function openEntryModal(isEdit = false) {
+      submitBtn.disabled = false;
       if (!isEdit) {
         editIdInput.value = "";
         entryForm.reset();
@@ -463,6 +465,7 @@ const firebaseConfig = {
       entryModal.classList.remove("flex");
       entryForm.reset();
       editIdInput.value = "";
+      submitBtn.disabled = false;
     }
 
     // 模式切換
@@ -532,11 +535,11 @@ const firebaseConfig = {
       if (!dayModal.classList.contains("hidden")) renderDayModalList();
     });
 
-    // 儲存表單
+    // 儲存表單（修正：先關閉輸入視窗，背景寫入 Firebase，解決第 2 次儲存無反應問題）
     entryForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      submitBtn.disabled = true;
 
+      const currentEditId = editIdInput.value;
       const data = {
         date: modalDateInput.value,
         type: typeInput.value,
@@ -545,17 +548,25 @@ const firebaseConfig = {
         updatedAt: serverTimestamp()
       };
 
+      if (!data.date || !data.subject || !data.content) {
+        return;
+      }
+
+      // 1. 按下儲存後，立刻關閉輸入小視窗
+      closeEntryModal();
+
+      // 2. 背景寫入 Firebase Firestore
       try {
-        if (editIdInput.value) {
-          const oldItem = allItems.find((x) => x.id === editIdInput.value);
+        if (currentEditId) {
+          const oldItem = allItems.find((x) => x.id === currentEditId);
           if (oldItem) {
             undoStack.push({
               type: "update",
-              id: editIdInput.value,
+              id: currentEditId,
               prevData: { date: oldItem.date, type: oldItem.type, subject: oldItem.subject, content: oldItem.content }
             });
           }
-          await updateDoc(doc(db, "entries", editIdInput.value), data);
+          await updateDoc(doc(db, "entries", currentEditId), data);
           showUndoToast(`已修改「${data.subject}」`);
         } else {
           const newDocRef = await addDoc(entriesCol, data);
@@ -563,11 +574,8 @@ const firebaseConfig = {
           showUndoToast(`已新增「${data.subject}」`);
         }
         updateUndoButton();
-        closeEntryModal();
       } catch (err) {
         alert("儲存失敗：" + err.message);
-      } finally {
-        submitBtn.disabled = false;
       }
     });
 
