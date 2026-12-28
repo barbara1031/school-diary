@@ -220,7 +220,7 @@
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     // ⚠️ 1. 請將這裡替換成你自己的 Firebase 專案設定
- // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+   // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
   apiKey: "AIzaSyA2YBEhjX_qR5E-uGZBERipqExfMx40AX0",
   authDomain: "school-diary-20aac.firebaseapp.com",
@@ -230,11 +230,38 @@ const firebaseConfig = {
   appId: "1:446949656848:web:f76f7762c40bcc853d3d95",
   measurementId: "G-TVHT0ZPX9Y"
 };
-    // ⚠️ 2. 請在這裡填入你們班的學生姓名（只有姓名，不含身分證末五碼）
+
+    // ⚠️ 2. 班級學生姓名清單（只有姓名，不含身分證末五碼）
     const studentNames = [
-      "王小明",
-      "陳小華",
-      "林大雄"
+      "李心彤",
+      "林靚",
+      "邱苡姮",
+      "洪喬恩",
+      "張家恩",
+      "張鈺暄",
+      "許云柔",
+      "陳品慈",
+      "陳禹霏",
+      "陳臻",
+      "游昕曈",
+      "黃禹蓁",
+      "楊婕妤",
+      "謝羽妮",
+      "李禹柔",
+      "王翊丞",
+      "朱天佑",
+      "林長存",
+      "林祐興",
+      "林航辰",
+      "洪翊晉",
+      "范容瑞",
+      "徐國舜",
+      "張宗祐",
+      "張淞傅",
+      "陳東昇",
+      "陳彥宇",
+      "廖佐熙",
+      "鄭楷霖"
     ];
 
     const app = initializeApp(firebaseConfig);
@@ -623,7 +650,7 @@ const firebaseConfig = {
       }
     }
 
-    // 即時監聽 Firestore（加上錯誤捕捉，若權限規則未開放讀取會跳出提醒）
+    // 即時監聽 Firestore
     onSnapshot(
       entriesCol,
       (snapshot) => {
