@@ -1,270 +1,226 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>作業繳交登記系統</title>
-    <link rel="icon" href="favicon.png" type="image/png">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <style>
-        * { box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: #f8fafc; margin: 0; padding: 20px; color: #1e293b; }
-        .container { max-width: 1050px; margin: 0 auto; }
-        .card { background: white; padding: 22px; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; border: 1px solid #f1f5f9; }
-        .page-title { text-align: center; color: #2563eb; font-size: 22px; font-weight: bold; margin-bottom: 20px; }
-
-        .class-grid { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin: 20px 0; }
-        .class-btn { padding: 15px 28px; font-size: 18px; background: #eff6ff; color: #2563eb; border: 2px solid #2563eb; border-radius: 12px; cursor: pointer; font-weight: bold; transition: 0.2s; }
-        .class-btn:hover { background: #2563eb; color: white; }
-
-        .form-group { margin-bottom: 18px; }
-        .form-group label { display: block; font-weight: bold; margin-bottom: 8px; color: #334155; font-size: 15px; }
-        .form-group select, .form-group input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px; outline: none; background: white; }
-        .form-group select:focus, .form-group input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
-        
-        .btn-primary { padding: 10px 18px; background: #2563eb; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; transition: 0.2s; }
-        .btn-primary:hover { background: #1d4ed8; }
-        .btn-danger { padding: 10px 18px; background: #ef4444; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; transition: 0.2s; }
-        .btn-danger:hover { background: #dc2626; }
-        .btn-secondary { width: 100%; padding: 10px; background: #e2e8f0; color: #475569; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px; }
-        .btn-upload { background: #d97706; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; width: 100%; cursor: pointer; }
-
-        .user-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-        .user-info { font-size: 16px; font-weight: bold; }
-        .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-        .btn-login-top { padding: 7px 14px; background: #2563eb; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; }
-        .btn-login-top:hover { background: #1d4ed8; }
-        .btn-logout { padding: 7px 14px; background: #fee2e2; color: #dc2626; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; }
-        .btn-switch-class { padding: 7px 14px; background: #e2e8f0; color: #475569; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; }
-
-        .tab-bar { display: flex; border-bottom: 2px solid #e2e8f0; margin-bottom: 20px; }
-        .tab-item { flex: 1; text-align: center; padding: 14px; font-weight: bold; color: #64748b; cursor: pointer; font-size: 16px; position: relative; }
-        .tab-item.active { color: #2563eb; }
-        .tab-item.active::after { content: ''; position: absolute; bottom: -2px; left: 0; width: 100%; height: 3px; background: #2563eb; border-radius: 3px 3px 0 0; }
-
-        /* 總表控制列（排序與時段篩選） */
-        .filter-toolbar { background: white; padding: 14px 18px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; box-shadow: 0 2px 6px rgba(0,0,0,0.02); }
-        .filter-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-        .filter-group label { font-size: 14px; font-weight: bold; color: #475569; }
-        .filter-select, .filter-date { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #f8fafc; color: #1e293b; outline: none; }
-        .filter-select:focus, .filter-date:focus { border-color: #2563eb; background: white; }
-
-        /* 缺交作業總表卡片 */
-        .section-title { font-size: 18px; font-weight: bold; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
-        .student-item-card { background: white; border-radius: 12px; border: 1px solid #cbd5e1; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.03); display: flex; flex-direction: column; justify-content: space-between; }
-        .student-header { background: #f8fafc; padding: 12px 16px; border-bottom: 1px solid #cbd5e1; display: flex; align-items: center; justify-content: space-between; font-size: 18px; font-weight: bold; cursor: pointer; transition: background 0.15s; }
-        .student-header:hover { background: #eff6ff; }
-        .student-header:hover .student-name-text { color: #2563eb; text-decoration: underline; }
-        .seat-badge { width: 30px; height: 30px; background: #2563eb; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
-        
-        .missing-list { list-style: none; padding: 0; margin: 0; }
-        .missing-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid #f1f5f9; font-size: 14px; cursor: pointer; transition: background 0.15s; font-weight: 500; }
-        .missing-item:last-child { border-bottom: none; }
-        .missing-item:hover { background: #f1f5f9; }
-        .missing-info { display: flex; align-items: center; gap: 8px; }
-        .registrar-tag { font-size: 12px; color: #94a3b8; background: #f8fafc; padding: 3px 8px; border-radius: 4px; border: 1px solid #e2e8f0; flex-shrink: 0; }
-
-        .hw-bar-item { background: #f8fafc; border: 1px solid #e2e8f0; border-left: 5px solid #2563eb; padding: 14px; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-        .hw-info-title { font-weight: bold; font-size: 16px; color: #1e293b; cursor: pointer; }
-        .hw-info-title:hover { color: #2563eb; text-decoration: underline; }
-        .hw-info-sub { font-size: 13px; color: #64748b; margin-top: 3px; }
-
-        .clickable-student { padding: 14px 10px; border-radius: 10px; border: 2px solid #cbd5e1; text-align: center; cursor: pointer; user-select: none; transition: transform 0.1s; }
-        .clickable-student:active { transform: scale(0.96); }
-        .clickable-student.readonly { cursor: default; }
-        .clickable-student.readonly:active { transform: none; }
-        .status-not_submitted { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
-        .status-submitted { background: #f0fdf4; border-color: #22c55e; color: #166534; }
-        .status-incomplete { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
-        .status-leave { background: #eff6ff; border-color: #3b82f6; color: #1d4ed8; }
-
-        /* 個人快速消帳項目 */
-        .quick-clear-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border: 2px solid #cbd5e1; border-radius: 10px; margin-bottom: 10px; cursor: pointer; user-select: none; transition: 0.15s; }
-        .quick-clear-item:active { transform: scale(0.98); }
-
-        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000; padding: 15px; }
-        .modal-content { background: white; padding: 24px; border-radius: 16px; width: 100%; max-width: 500px; max-height: 85vh; overflow-y: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.15); }
-
-        @media (min-width: 768px) {
-            body { padding: 30px; }
-            .login-card-layout { max-width: 480px; margin: 0 auto; }
-            .missing-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
-            .student-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
-        }
-        @media (max-width: 767px) {
-            body { padding: 10px; }
-            .missing-grid { display: flex; flex-direction: column; gap: 12px; }
-            .student-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>班級線上聯絡簿</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #efe9d8;
+    }
+    .font-month {
+      font-family: 'Fredoka', sans-serif;
+    }
+    .cal-paper {
+      background-color: #faf6e6;
+      border: 4px solid #78b3bd;
+    }
+    .cal-green {
+      color: #2f7d5b;
+    }
+    .cal-orange {
+      color: #c87a29;
+    }
+    .cal-border {
+      border-color: #e4dcc0;
+    }
+    .cal-cell:hover {
+      background-color: #f3ecd4;
+    }
+  </style>
 </head>
-<body>
+<body class="min-h-screen py-4 px-2 sm:px-4 text-stone-800">
 
-<div class="container">
-    <!-- 第一頁：選擇班級（點選後直接進入儀表板免登入瀏覽） -->
-    <div id="page1" class="card login-card-layout">
-        <div class="page-title">🏫 請選擇班級</div>
-        <div id="classButtonsContainer" class="class-grid">
-            <span style="color:#888;">正在讀取資料庫班級...</span>
+  <div class="max-w-5xl mx-auto space-y-3">
+
+    <!-- 頂部工具列 -->
+    <header class="flex flex-wrap items-center justify-between gap-2 px-1">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-lg font-bold text-[#2f7d5b]">📘 班級線上聯絡簿</span>
+        <span id="modeBadge" class="text-xs bg-[#2f7d5b]/15 text-[#2f7d5b] font-bold px-2.5 py-0.5 rounded-full">瀏覽模式</span>
+        <span id="userBadge" class="hidden text-xs bg-white/80 text-stone-600 border border-[#d6cfb6] px-2.5 py-0.5 rounded-full font-medium"></span>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="undoHeaderBtn" class="hidden bg-[#c87a29] hover:bg-[#b06920] text-white px-3 py-1.5 rounded-lg text-sm font-bold shadow-sm transition flex items-center gap-1">
+          <span>↩️</span> 復原
+        </button>
+
+        <button id="todayBtn" class="bg-white/80 hover:bg-white text-[#2f7d5b] border border-[#d6cfb6] px-3 py-1.5 rounded-lg text-sm font-bold transition">
+          回到本月
+        </button>
+
+        <button id="toggleEditModeBtn" class="bg-[#2f7d5b] hover:bg-[#246348] text-white px-3.5 py-1.5 rounded-lg text-sm font-bold shadow-sm transition">
+          進入編輯模式
+        </button>
+      </div>
+    </header>
+
+    <!-- 復古月曆主體 -->
+    <main class="cal-paper rounded-2xl shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between px-4 sm:px-8 pt-6 pb-3">
+        <button id="prevMonthBtn" class="text-[#c87a29] hover:bg-[#ede5cb] w-10 h-10 rounded-full flex items-center justify-center text-xl font-bold transition" title="上個月">
+          ◀
+        </button>
+        
+        <div class="text-center">
+          <h1 id="monthTitle" class="font-month cal-green text-4xl sm:text-5xl font-bold tracking-wide leading-none">
+            December
+          </h1>
+          <p id="yearSubtitle" class="text-xs font-bold cal-orange tracking-widest mt-1">2026</p>
         </div>
-        <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 25px 0;">
-        <button class="btn-upload" id="openImportModalBtn">📥 匯入新班級 Excel 學生名單</button>
+
+        <button id="nextMonthBtn" class="text-[#c87a29] hover:bg-[#ede5cb] w-10 h-10 rounded-full flex items-center justify-center text-xl font-bold transition" title="下個月">
+          ▶
+        </button>
+      </div>
+
+      <div class="grid grid-cols-7 text-center font-bold cal-orange text-xs sm:text-sm py-2 border-b-2 cal-border">
+        <div>Sun.</div>
+        <div>Mon.</div>
+        <div>Tues.</div>
+        <div>Wed.</div>
+        <div>Thurs.</div>
+        <div>Fri.</div>
+        <div>Sat.</div>
+      </div>
+
+      <div id="calendarGrid" class="grid grid-cols-7 auto-rows-fr"></div>
+    </main>
+
+    <p class="text-center text-xs text-stone-500">
+      點擊任何日期即可查看當天完整事項；若要新增、編輯或刪除，請先點右上角「進入編輯模式」並登入。
+    </p>
+
+  </div>
+
+  <!-- 學生登入視窗 (下拉式選單選姓名 + 支援末五碼/末六碼) -->
+  <div id="loginModal" class="fixed inset-0 bg-stone-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl border border-stone-200 overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-stone-100 bg-stone-50">
+        <h2 class="text-base font-bold text-[#2f7d5b]">學生登入編輯模式</h2>
+        <button type="button" id="closeLoginX" class="text-stone-400 hover:text-stone-600 text-xl leading-none px-1">&times;</button>
+      </div>
+
+      <form id="loginForm" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">姓名</label>
+          <select id="loginNameSelect" required
+            class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#2f7d5b]/40 outline-none bg-white cursor-pointer">
+            <option value="">-- 請選擇姓名 --</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">身分證末五碼（或末六碼）</label>
+          <input type="password" id="loginLast5Input" required maxlength="6" minlength="5" inputmode="numeric"
+            class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#2f7d5b]/40 outline-none tracking-widest" />
+        </div>
+
+        <p id="loginErrorMsg" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-stone-100">
+          <button type="button" id="cancelLoginBtn" class="px-4 py-2 text-sm rounded-lg border border-stone-300 text-stone-600 hover:bg-stone-100 transition">取消</button>
+          <button type="submit" id="loginSubmitBtn" class="bg-[#2f7d5b] hover:bg-[#246348] text-white px-5 py-2 rounded-lg text-sm font-bold transition shadow-sm">登入</button>
+        </div>
+      </form>
     </div>
+  </div>
 
-    <!-- 儀表板（訪客可免登入瀏覽兩頁，登入後解鎖登記權限） -->
-    <div id="dashboard" style="display: none;">
-        <div class="card user-header">
-            <div class="user-info">
-                📍 <span id="headerClassText" style="color:#2563eb;"></span> | 
-                狀態：<span id="headerUserText"></span>
-            </div>
-            <div class="header-actions">
-                <button class="btn-login-top" id="openLoginModalBtn">🔐 登入登記</button>
-                <button class="btn-logout" id="logoutBtn" style="display: none;">登出</button>
-                <button class="btn-switch-class" id="switchClassBtn">切換班級</button>
-            </div>
-        </div>
+  <!-- 單日詳情視窗 -->
+  <div id="dayModal" class="fixed inset-0 bg-stone-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+    <div class="bg-[#faf6e6] w-full max-w-lg rounded-2xl shadow-xl border-2 border-[#78b3bd] overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between px-5 py-4 border-b cal-border bg-[#f2ebd4]">
+        <h2 id="dayModalTitle" class="text-base font-bold cal-green">2026/12/28 (一)</h2>
+        <button type="button" id="closeDayModalX" class="text-stone-500 hover:text-stone-800 text-2xl leading-none px-1">&times;</button>
+      </div>
 
-        <div class="tab-bar">
-            <div class="tab-item" id="tab3Btn">✏️ 作業登記模式</div>
-            <div class="tab-item active" id="tab4Btn">📚 缺交作業總表</div>
-        </div>
+      <div id="dayModalList" class="p-5 space-y-3 overflow-y-auto flex-1"></div>
 
-        <!-- 作業登記模式（第 1 頁） -->
-        <div id="page3Content" style="display: none;">
-            <div id="markingArea" class="card" style="display: none; border: 2px solid #2563eb;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
-                    <div style="font-weight:bold; font-size:18px; color:#1e293b;">
-                        <span id="markingModeLabel">✍️ 登記作業：</span><span id="currentHwTitle" style="color:#2563eb;"></span>
-                    </div>
-                    <div style="display:flex; gap:8px;">
-                        <button id="deleteHwInMarkingBtn" class="btn-danger" style="display:none;">🗑️ 刪除項目</button>
-                        <button id="saveRecordsBtn" class="btn-primary">💾 儲存變更</button>
-                    </div>
-                </div>
-                <div id="markingModeHint" style="font-size:13px; color:#64748b; margin-bottom:12px;">點擊切換：❌未交 ➔ ✅已交 ➔ ⚠️有缺漏 ➔ 🔵請假</div>
-                <div class="student-grid" id="studentGrid"></div>
-            </div>
-
-            <div class="card">
-                <div class="section-title">📂 作業項目一覽</div>
-                <!-- 登入後才顯示新增作業列；訪客顯示提示 -->
-                <div id="addHwArea" style="display: none; gap: 8px; margin-bottom: 15px;">
-                    <input type="text" id="newHwInput" placeholder="例如: 數學 / 數習" style="flex:1; padding:10px; border:1px solid #ccc; border-radius:6px;">
-                    <button id="addHwBtn" class="btn-primary" style="padding:10px 18px;">＋ 新增</button>
-                </div>
-                <div id="guestAddHwHint" style="font-size: 13px; color: #64748b; background: #f8fafc; padding: 10px 14px; border-radius: 8px; border: 1px dashed #cbd5e1; margin-bottom: 15px;">
-                    👀 目前為<strong>免登入瀏覽模式</strong>，點選下方作業可查看全班繳交狀況。如需新增或登記作業，請點擊右上角 <strong>「🔐 登入登記」</strong>。
-                </div>
-                <div id="hwBarsContainer"></div>
-            </div>
-        </div>
-
-        <!-- 缺交作業總表（第 2 頁） -->
-        <div id="page4Content">
-            <div class="section-title">📋 學生未完成清單</div>
-
-            <!-- 排序與時段篩選控制列 -->
-            <div class="filter-toolbar">
-                <div class="filter-group">
-                    <label for="summarySortSelect">排序方式：</label>
-                    <select id="summarySortSelect" class="filter-select">
-                        <option value="missing_desc">📊 依缺漏項目（由多到少）</option>
-                        <option value="seat_asc">🔢 依學生座號（由小到大）</option>
-                    </select>
-                </div>
-
-                <div class="filter-group">
-                    <label for="summaryPeriodSelect">呈現時段：</label>
-                    <select id="summaryPeriodSelect" class="filter-select">
-                        <option value="all">📅 全部時段</option>
-                        <option value="this_week">📆 本週</option>
-                        <option value="last_2_weeks">🗓️ 近兩週</option>
-                        <option value="this_month">🗓️ 本月</option>
-                        <option value="custom">🔍 自訂日期區間</option>
-                    </select>
-                    <div id="customDateRangeBox" style="display: none; align-items: center; gap: 6px; flex-wrap: wrap;">
-                        <input type="date" id="startDateInput" class="filter-date">
-                        <span style="color:#64748b; font-size:13px;">至</span>
-                        <input type="date" id="endDateInput" class="filter-date">
-                    </div>
-                </div>
-            </div>
-
-            <div style="font-size: 13px; color: #64748b; margin-bottom: 12px;">
-                💡 提示：點擊<strong>「座號與姓名」</strong>可查看個人缺交清單（登入後可快速消帳）；點擊<strong>「單項作業」</strong>可查看全班該作業的繳交狀況。
-            </div>
-
-            <div id="studentMissingContainer" class="missing-grid"></div>
-        </div>
+      <div class="px-5 py-3 border-t cal-border bg-[#f2ebd4] flex items-center justify-between gap-2">
+        <button type="button" id="dayModalCloseBtn" class="px-4 py-2 text-sm rounded-lg border border-[#d6cfb6] bg-white text-stone-600 hover:bg-stone-50 transition">
+          關閉
+        </button>
+        <button type="button" id="dayModalAddBtn" class="hidden bg-[#2f7d5b] hover:bg-[#246348] text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition">
+          ＋ 新增這天事項
+        </button>
+      </div>
     </div>
-</div>
+  </div>
 
-<!-- 登入 Modal（需要登記時才登入） -->
-<div class="modal-overlay" id="loginModal">
-    <div class="modal-content" style="max-width: 420px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:12px; margin-bottom:16px;">
-            <h3 style="margin:0; color:#2563eb; font-size:19px;">🔐 使用者登入（<span id="loginModalClassText"></span>）</h3>
-            <button id="closeLoginModalTopBtn" style="background:none; border:none; font-size:20px; cursor:pointer; color:#64748b;">✖</button>
+  <!-- 新增 / 編輯輸入視窗 (Modal) -->
+  <div id="entryModal" class="fixed inset-0 bg-stone-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-xl border border-stone-200 overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-stone-100 bg-stone-50">
+        <h2 id="formTitle" class="text-base font-bold text-[#2f7d5b]">新增聯絡簿事項</h2>
+        <button type="button" id="closeModalX" class="text-stone-400 hover:text-stone-600 text-xl leading-none px-1">&times;</button>
+      </div>
+
+      <form id="entryForm" class="p-5 space-y-4">
+        <input type="hidden" id="editId" />
+
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">日期</label>
+          <div class="flex items-center gap-2">
+            <input type="date" id="modalDateInput" required
+              class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#2f7d5b]/40 outline-none cursor-pointer" />
+            <span id="modalWeekdayBadge" class="text-sm font-bold text-[#c87a29] bg-[#faf6e6] border border-[#e4dcc0] px-3 py-2 rounded-lg shrink-0">星期一</span>
+          </div>
         </div>
-        <div class="form-group">
-            <label>請選擇姓名 / 身份</label>
-            <select id="userSelect"></select>
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">類別</label>
+            <select id="typeInput" class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#2f7d5b]/40 outline-none">
+              <option value="作業">作業</option>
+              <option value="考試">考試</option>
+              <option value="攜帶物品">攜帶物品</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">科目 / 項目</label>
+            <input type="text" id="subjectInput" required
+              class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#2f7d5b]/40 outline-none" />
+          </div>
         </div>
-        <div class="form-group">
-            <label>密碼（學生請輸入身分證末五碼）</label>
-            <input type="password" id="loginPasswordInput" placeholder="請輸入身分證末五碼">
+
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">詳細內容</label>
+          <textarea id="contentInput" rows="3" required
+            class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#2f7d5b]/40 outline-none"></textarea>
         </div>
-        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
-            <button class="btn-secondary" id="closeLoginModalBtn" style="width:auto; margin:0; padding:10px 18px;">取消</button>
-            <button class="btn-primary" id="loginBtn">登入系統 👉</button>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-stone-100">
+          <button type="button" id="cancelEditBtn" class="px-4 py-2 text-sm rounded-lg border border-stone-300 text-stone-600 hover:bg-stone-100 transition">取消</button>
+          <button type="submit" id="submitBtn" class="bg-[#2f7d5b] hover:bg-[#246348] text-white px-5 py-2 rounded-lg text-sm font-bold transition shadow-sm">儲存</button>
         </div>
+      </form>
     </div>
-</div>
+  </div>
 
-<!-- 個人缺交作業快速消帳 Modal -->
-<div class="modal-overlay" id="studentQuickModal">
-    <div class="modal-content">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:12px; margin-bottom:14px;">
-            <h3 style="margin:0; color:#1e293b; font-size:19px;">
-                🧑‍🎓 <span id="quickModalStudentTitle" style="color:#2563eb;"></span> 的缺交作業
-            </h3>
-            <button id="closeQuickModalTopBtn" style="background:none; border:none; font-size:20px; cursor:pointer; color:#64748b;">✖</button>
-        </div>
-        <div id="quickModalHint" style="font-size:13px; color:#64748b; margin-bottom:14px;">
-            點擊下方作業切換狀態（切換為 <strong>✅ 已交</strong> 並儲存即可消除）：
-        </div>
-        <div id="quickModalItemsContainer"></div>
-        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px; border-top:1px solid #f1f5f9; padding-top:14px;">
-            <button class="btn-secondary" id="closeQuickModalBtn" style="width:auto; margin:0; padding:10px 18px;">關閉</button>
-            <button class="btn-primary" id="saveQuickModalBtn">💾 儲存消帳變更</button>
-        </div>
-    </div>
-</div>
+  <!-- 底部浮動復原提示條 (Toast) -->
+  <div id="undoToast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-stone-800 text-white px-4 py-3 rounded-xl shadow-xl z-50 hidden items-center gap-4 text-sm max-w-[90vw]">
+    <span id="undoToastText" class="truncate">已完成操作</span>
+    <button id="undoToastBtn" class="text-amber-300 hover:text-amber-200 font-bold shrink-0">↩️ 復原</button>
+  </div>
 
-<!-- Excel 匯入 Modal -->
-<div class="modal-overlay" id="importModal">
-    <div class="modal-content">
-        <h3 style="margin-top:0; color:#d97706;">📥 匯入 Excel 學生名單</h3>
-        <p style="font-size:13px; color:#666; line-height:1.5;">
-            請確保 Excel 第一列欄位名稱精準包含：<br>
-            <strong>班級</strong>、<strong>座號</strong>、<strong>姓名</strong>、<strong>密碼</strong> (可填身分證末五碼)
-        </p>
-        <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" style="width:100%; margin:15px 0;">
-        <div id="importStatusText" style="font-size:13px; margin-bottom:15px; font-weight:bold;"></div>
-        <div style="display:flex; justify-content:flex-end; gap:10px;">
-            <button class="btn-secondary" id="closeImportModalBtn" style="width:auto; margin:0;">取消</button>
-            <button id="startImportBtn" class="btn-upload" style="width:auto;">開始匯入</button>
-        </div>
-    </div>
-</div>
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { 
+      getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged 
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { 
+      getFirestore, collection, addDoc, updateDoc, deleteDoc, setDoc, doc, 
+      onSnapshot, serverTimestamp 
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-<script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getFirestore, collection, query, where, getDocs, getDoc, doc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-
-    // 🔴 請替換為您的 chinese class Firebase 金鑰 🔴
-   // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+    // ⚠️ 1. 請將這裡替換成你自己的 Firebase 專案設定
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
   apiKey: "AIzaSyA2YBEhjX_qR5E-uGZBERipqExfMx40AX0",
   authDomain: "school-diary-20aac.firebaseapp.com",
@@ -275,761 +231,528 @@ const firebaseConfig = {
   measurementId: "G-TVHT0ZPX9Y"
 };
 
-    const MENTOR_PIN = "8585";
+    // ⚠️ 2. 班級學生姓名清單（只有姓名，不含身分證末五碼）
+    const studentNames = [
+      "李心彤",
+      "林靚",
+      "邱苡姮",
+      "洪喬恩",
+      "張家恩",
+      "張鈺暄",
+      "許云柔",
+      "陳品慈",
+      "陳禹霏",
+      "陳臻",
+      "游昕曈",
+      "黃禹蓁",
+      "楊婕妤",
+      "謝羽妮",
+      "李禹柔",
+      "王翊丞",
+      "朱天佑",
+      "林長存",
+      "林祐興",
+      "林航辰",
+      "洪翊晉",
+      "范容瑞",
+      "徐國舜",
+      "張宗祐",
+      "張淞傅",
+      "陳東昇",
+      "陳彥宇",
+      "廖佐熙",
+      "鄭楷霖"
+    ];
+
     const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
     const db = getFirestore(app);
+    const entriesCol = collection(db, "entries");
 
-    let currentClass = "";
-    let currentUser = "";
-    let isLoggedIn = false;
-    let isMentor = false;
-    let currentHw = "";
-    let currentHwCreatedBy = "";
-    let currentStudents = [];
-    let studentStates = {};
-    let hwCreatedByMap = {};
-    let hwDateMap = {};
-    let cachedSummaryRecords = [];
-    let quickModalEditingItems = [];
+    const monthNames = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+    const weekdays = ["日", "一", "二", "三", "四", "五", "六"];
 
-    // 統一只比對最後 5 碼（相容資料庫中 5 碼與 6 碼混用）
-    function formatPassword(rawPwd) {
-        if (!rawPwd) return "";
-        let pwd = String(rawPwd).trim();
-        if (pwd.endsWith('.0')) pwd = pwd.slice(0, -2);
-        if (pwd.length > 5) pwd = pwd.slice(-5);
-        else if (/^\d+$/.test(pwd) && pwd.length < 5) pwd = pwd.padStart(5, '0');
-        return pwd;
-    }
+    const typeStyles = {
+      "作業": { pill: "bg-sky-100 text-sky-800 border-sky-200", badge: "bg-sky-100 text-sky-700" },
+      "考試": { pill: "bg-rose-100 text-rose-800 border-rose-200", badge: "bg-rose-100 text-rose-700" },
+      "攜帶物品": { pill: "bg-amber-100 text-amber-900 border-amber-200", badge: "bg-amber-100 text-amber-800" },
+      "其他": { pill: "bg-stone-200 text-stone-700 border-stone-300", badge: "bg-stone-200 text-stone-700" }
+    };
 
-    function formatDateYMD(dateObj) {
-        const y = dateObj.getFullYear();
-        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-        const d = String(dateObj.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-    }
+    // 狀態變數
+    const now = new Date();
+    let currentYear = now.getFullYear();
+    let currentMonth = now.getMonth();
+    let isEditMode = false;
+    let currentUserName = "";
+    let allItems = [];
+    let activeDayStr = "";
+    let undoStack = [];
+    let toastTimer = null;
 
-    function canManageHw(creator) {
-        return isLoggedIn && (isMentor || creator === currentUser);
-    }
+    // DOM 元素
+    const modeBadge = document.getElementById("modeBadge");
+    const userBadge = document.getElementById("userBadge");
+    const toggleEditModeBtn = document.getElementById("toggleEditModeBtn");
+    const undoHeaderBtn = document.getElementById("undoHeaderBtn");
+    const monthTitle = document.getElementById("monthTitle");
+    const yearSubtitle = document.getElementById("yearSubtitle");
+    const calendarGrid = document.getElementById("calendarGrid");
 
-    window.addEventListener('DOMContentLoaded', async () => {
-        await loadClassButtons();
+    // 登入 Modal
+    const loginModal = document.getElementById("loginModal");
+    const loginForm = document.getElementById("loginForm");
+    const loginNameSelect = document.getElementById("loginNameSelect");
+    const loginLast5Input = document.getElementById("loginLast5Input");
+    const loginErrorMsg = document.getElementById("loginErrorMsg");
+    const loginSubmitBtn = document.getElementById("loginSubmitBtn");
+
+    // 將學生名單填入下拉式選單
+    studentNames.forEach((name) => {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      loginNameSelect.appendChild(opt);
     });
 
-    async function loadClassButtons() {
-        const container = document.getElementById('classButtonsContainer');
-        try {
-            const snap = await getDocs(collection(db, "students"));
-            const classSet = new Set();
-            let hasLegacyData = false;
-            snap.forEach(docSnap => {
-                const data = docSnap.data();
-                if (data.class) classSet.add(data.class);
-                else if (data.name) hasLegacyData = true;
-            });
-            if (hasLegacyData) classSet.add("預設班級");
+    // 單日詳情 Modal
+    const dayModal = document.getElementById("dayModal");
+    const dayModalTitle = document.getElementById("dayModalTitle");
+    const dayModalList = document.getElementById("dayModalList");
+    const dayModalAddBtn = document.getElementById("dayModalAddBtn");
 
-            const classes = Array.from(classSet).sort();
-            container.innerHTML = '';
-            if (classes.length === 0) {
-                container.innerHTML = '<span style="color:#888;">尚未匯入班級，請點擊下方按鈕上傳名單。</span>';
-                return;
-            }
-            classes.forEach(className => {
-                const btn = document.createElement('button');
-                btn.className = 'class-btn';
-                btn.innerText = `${className} 班`;
-                btn.onclick = () => selectClassAndEnterGuestMode(className);
-                container.appendChild(btn);
-            });
-        } catch (e) {
-            console.error(e);
-            container.innerHTML = '<span style="color:red;">讀取資料庫失敗，請確認 firebaseConfig 與 Rules 權限設定！</span>';
-        }
+    // 編輯表單 Modal
+    const entryModal = document.getElementById("entryModal");
+    const entryForm = document.getElementById("entryForm");
+    const formTitle = document.getElementById("formTitle");
+    const editIdInput = document.getElementById("editId");
+    const modalDateInput = document.getElementById("modalDateInput");
+    const modalWeekdayBadge = document.getElementById("modalWeekdayBadge");
+    const typeInput = document.getElementById("typeInput");
+    const subjectInput = document.getElementById("subjectInput");
+    const contentInput = document.getElementById("contentInput");
+    const submitBtn = document.getElementById("submitBtn");
+
+    // Toast
+    const undoToast = document.getElementById("undoToast");
+    const undoToastText = document.getElementById("undoToastText");
+    const undoToastBtn = document.getElementById("undoToastBtn");
+
+    function getTodayString() {
+      const d = new Date();
+      const offset = d.getTimezoneOffset() * 60000;
+      return new Date(d - offset).toISOString().split("T")[0];
     }
 
-    // Excel 匯入
-    const importModal = document.getElementById('importModal');
-    document.getElementById('openImportModalBtn').onclick = () => importModal.style.display = 'flex';
-    document.getElementById('closeImportModalBtn').onclick = () => importModal.style.display = 'none';
-
-    document.getElementById('startImportBtn').onclick = async () => {
-        const fileInput = document.getElementById('excelFileInput');
-        const statusText = document.getElementById('importStatusText');
-        if (fileInput.files.length === 0) return alert("請先選擇 Excel 檔案！");
-
-        const reader = new FileReader();
-        statusText.style.color = "blue";
-        statusText.innerText = "資料讀取與寫入中...";
-
-        reader.onload = async (e) => {
-            try {
-                const data = new Uint8Array(e.target.result);
-                const workbook = XLSX.read(data, { type: 'array' });
-                const json = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { raw: false });
-                const batch = writeBatch(db);
-                let count = 0;
-
-                json.forEach(row => {
-                    const className = String(row["班級"] || "").trim() || "預設班級";
-                    const seat = String(row["座號"] || "").trim();
-                    const name = String(row["姓名"] || "").trim();
-                    const rawPwd = row["密碼"] || row["身分證末五碼"] || row["身分證末六碼"] || row["身分證號碼"] || "";
-                    const pwd = formatPassword(rawPwd);
-
-                    if (seat && name && pwd) {
-                        const docId = `${className}_${seat.padStart(2, '0')}`;
-                        batch.set(doc(db, "students", docId), { class: className, seat: Number(seat), name, password: pwd });
-                        count++;
-                    }
-                });
-
-                await batch.commit();
-                statusText.style.color = "green";
-                statusText.innerText = `🎉 成功匯入 ${count} 筆學生名單與密碼！`;
-                setTimeout(() => { importModal.style.display = 'none'; loadClassButtons(); }, 1200);
-            } catch (err) {
-                console.error(err);
-                statusText.style.color = "red";
-                statusText.innerText = "❌ 匯入失敗，請確認欄位格式！";
-            }
-        };
-        reader.readAsArrayBuffer(fileInput.files[0]);
-    };
-
-    // 選擇班級後直接進入免登入瀏覽模式
-    async function selectClassAndEnterGuestMode(className) {
-        currentClass = className;
-        isLoggedIn = false;
-        isMentor = false;
-        currentUser = "";
-
-        const snap = className === "預設班級"
-            ? await getDocs(collection(db, "students"))
-            : await getDocs(query(collection(db, "students"), where("class", "==", currentClass)));
-
-        currentStudents = [];
-        snap.forEach(docSnap => currentStudents.push(docSnap.data()));
-        currentStudents.sort((a, b) => a.seat - b.seat);
-
-        const userSelect = document.getElementById('userSelect');
-        userSelect.innerHTML = '<option value="mentor">🧑‍🏫 導師</option>';
-        currentStudents.forEach(s => {
-            const opt = document.createElement('option');
-            opt.value = s.seat;
-            opt.innerText = `${s.seat}號 🧑‍🎓 ${s.name}`;
-            userSelect.appendChild(opt);
-        });
-
-        document.getElementById('page1').style.display = 'none';
-        document.getElementById('dashboard').style.display = 'block';
-        document.getElementById('headerClassText').innerText = `${currentClass} 班`;
-        document.getElementById('loginModalClassText').innerText = `${currentClass} 班`;
-
-        updateAuthUI();
-        switchToPage4();
+    function formatDateStr(y, m, d) {
+      return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
     }
 
-    function updateAuthUI() {
-        const headerUserText = document.getElementById('headerUserText');
-        const openLoginBtn = document.getElementById('openLoginModalBtn');
-        const logoutBtn = document.getElementById('logoutBtn');
-        const addHwArea = document.getElementById('addHwArea');
-        const guestAddHwHint = document.getElementById('guestAddHwHint');
-
-        if (isLoggedIn) {
-            headerUserText.innerText = isMentor ? `🧑‍🏫 ${currentUser}` : `🧑‍🎓 ${currentUser}`;
-            headerUserText.style.color = '#1e293b';
-            openLoginBtn.style.display = 'none';
-            logoutBtn.style.display = 'inline-block';
-            addHwArea.style.display = 'flex';
-            guestAddHwHint.style.display = 'none';
-        } else {
-            headerUserText.innerText = '👀 瀏覽模式（未登入）';
-            headerUserText.style.color = '#64748b';
-            openLoginBtn.style.display = 'inline-block';
-            logoutBtn.style.display = 'none';
-            addHwArea.style.display = 'none';
-            guestAddHwHint.style.display = 'block';
-        }
+    function formatDateWithWeekday(dateStr) {
+      if (!dateStr) return "";
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      return `${y}/${String(m).padStart(2, "0")}/${String(d).padStart(2, "0")} (${weekdays[dt.getDay()]})`;
     }
 
-    // 登入 Modal 控制
-    const loginModal = document.getElementById('loginModal');
-    const openLoginModal = () => {
-        document.getElementById('loginPasswordInput').value = '';
-        loginModal.style.display = 'flex';
-        setTimeout(() => document.getElementById('loginPasswordInput').focus(), 100);
-    };
-    const closeLoginModal = () => { loginModal.style.display = 'none'; };
+    function getWeekdayText(dateStr) {
+      if (!dateStr) return "";
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      return `星期${weekdays[dt.getDay()]}`;
+    }
 
-    document.getElementById('openLoginModalBtn').onclick = openLoginModal;
-    document.getElementById('closeLoginModalBtn').onclick = closeLoginModal;
-    document.getElementById('closeLoginModalTopBtn').onclick = closeLoginModal;
-
-    document.getElementById('loginPasswordInput').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') document.getElementById('loginBtn').click();
+    // 監聽登入狀態
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        isEditMode = true;
+        currentUserName = (user.email || "").split("@")[0];
+      } else {
+        isEditMode = false;
+        currentUserName = "";
+        undoStack = [];
+      }
+      updateModeUI();
     });
 
-    document.getElementById('loginBtn').onclick = () => {
-        const selectedValue = document.getElementById('userSelect').value;
-        const rawInputPassword = document.getElementById('loginPasswordInput').value.trim();
+    // 登入視窗開關
+    function openLoginModal() {
+      loginForm.reset();
+      loginErrorMsg.classList.add("hidden");
+      loginSubmitBtn.disabled = false;
+      loginModal.classList.remove("hidden");
+      loginModal.classList.add("flex");
+      loginNameSelect.focus();
+    }
 
-        if (selectedValue === "mentor") {
-            if (rawInputPassword === MENTOR_PIN) {
-                currentUser = "導師";
-                isMentor = true;
-                isLoggedIn = true;
-                onLoginSuccess();
-            } else alert("❌ 導師密碼錯誤！");
-        } else {
-            const student = currentStudents.find(s => String(s.seat) === String(selectedValue));
-            if (student && formatPassword(student.password) === formatPassword(rawInputPassword)) {
-                currentUser = student.name;
-                isMentor = false;
-                isLoggedIn = true;
-                onLoginSuccess();
-            } else alert("❌ 密碼錯誤！請確認身分證末五碼。");
-        }
-    };
+    function closeLoginModal() {
+      loginModal.classList.add("hidden");
+      loginModal.classList.remove("flex");
+      loginForm.reset();
+      loginErrorMsg.classList.add("hidden");
+      loginSubmitBtn.disabled = false;
+    }
 
-    function onLoginSuccess() {
+    // 送出登入（支援 5 碼或 6 碼）
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = loginNameSelect.value;
+      const last5 = loginLast5Input.value.trim();
+      if (!name || last5.length < 5 || last5.length > 6) return;
+
+      loginSubmitBtn.disabled = true;
+      loginErrorMsg.classList.add("hidden");
+
+      const fakeEmail = `${name}@class.local`;
+      const fakePassword = `id${last5}`;
+
+      try {
+        await signInWithEmailAndPassword(auth, fakeEmail, fakePassword);
         closeLoginModal();
-        updateAuthUI();
-        if (page3Content.style.display === 'block') {
-            loadHomeworkBars();
-            if (currentHw && document.getElementById('markingArea').style.display === 'block') {
-                window.selectHw(currentHw, currentHwCreatedBy);
+      } catch (err) {
+        loginErrorMsg.textContent = "姓名或密碼（身分證末五碼/末六碼）錯誤，請重新確認。";
+        loginErrorMsg.classList.remove("hidden");
+      } finally {
+        loginSubmitBtn.disabled = false;
+      }
+    });
+
+    // 渲染月曆
+    function renderCalendar() {
+      monthTitle.textContent = monthNames[currentMonth];
+      yearSubtitle.textContent = currentYear;
+      calendarGrid.innerHTML = "";
+
+      const firstDayOfWeek = new Date(currentYear, currentMonth, 1).getDay();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const todayStr = getTodayString();
+      const totalCells = Math.ceil((firstDayOfWeek + daysInMonth) / 7) * 7;
+
+      for (let i = 0; i < totalCells; i++) {
+        const dayNum = i - firstDayOfWeek + 1;
+        const cell = document.createElement("div");
+        const isLastCol = (i + 1) % 7 === 0;
+        cell.className = `min-h-[92px] sm:min-h-[120px] p-1 sm:p-2 border-b cal-border ${isLastCol ? "" : "border-r"} transition`;
+
+        if (dayNum < 1 || dayNum > daysInMonth) {
+          cell.classList.add("bg-[#f4efdc]/50");
+          calendarGrid.appendChild(cell);
+          continue;
+        }
+
+        const dateStr = formatDateStr(currentYear, currentMonth, dayNum);
+        const isToday = dateStr === todayStr;
+        const dayItems = allItems
+          .filter((item) => item.date === dateStr)
+          .sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
+
+        cell.classList.add("cal-cell", "cursor-pointer", "flex", "flex-col", "gap-1");
+        if (isToday) {
+          cell.classList.add("ring-2", "ring-inset", "ring-[#2f7d5b]/50", "bg-[#eef5ee]/60");
+        }
+
+        const numRow = document.createElement("div");
+        numRow.className = "flex items-center justify-between";
+        numRow.innerHTML = `
+          <span class="text-xs sm:text-sm font-bold w-6 h-6 flex items-center justify-center rounded-full ${isToday ? "bg-[#2f7d5b] text-white" : "cal-orange"}">
+            ${dayNum}
+          </span>
+          ${isEditMode ? `<span class="text-[10px] text-[#2f7d5b]/60 hidden sm:inline">＋</span>` : ""}
+        `;
+        cell.appendChild(numRow);
+
+        const listContainer = document.createElement("div");
+        listContainer.className = "space-y-1 overflow-hidden";
+
+        dayItems.slice(0, 3).forEach((item) => {
+          const style = typeStyles[item.type] || typeStyles["其他"];
+          const pill = document.createElement("div");
+          pill.className = `text-[10px] sm:text-xs px-1.5 py-0.5 rounded border truncate font-medium ${style.pill}`;
+          pill.textContent = `${item.subject}：${item.content}`;
+          listContainer.appendChild(pill);
+        });
+
+        if (dayItems.length > 3) {
+          const more = document.createElement("div");
+          more.className = "text-[10px] text-stone-500 font-bold pl-1";
+          more.textContent = `+ 還有 ${dayItems.length - 3} 筆`;
+          listContainer.appendChild(more);
+        }
+
+        cell.appendChild(listContainer);
+        cell.addEventListener("click", () => openDayModal(dateStr));
+        calendarGrid.appendChild(cell);
+      }
+    }
+
+    // 單日詳情視窗
+    function openDayModal(dateStr) {
+      activeDayStr = dateStr;
+      dayModalTitle.textContent = formatDateWithWeekday(dateStr);
+      dayModalAddBtn.classList.toggle("hidden", !isEditMode);
+      renderDayModalList();
+      dayModal.classList.remove("hidden");
+      dayModal.classList.add("flex");
+    }
+
+    function closeDayModal() {
+      dayModal.classList.add("hidden");
+      dayModal.classList.remove("flex");
+    }
+
+    function renderDayModalList() {
+      const dayItems = allItems
+        .filter((item) => item.date === activeDayStr)
+        .sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
+
+      dayModalList.innerHTML = "";
+
+      if (dayItems.length === 0) {
+        dayModalList.innerHTML = `<div class="text-center text-stone-400 text-sm py-8">這一天目前沒有任何紀錄</div>`;
+        return;
+      }
+
+      dayItems.forEach((item) => {
+        const style = typeStyles[item.type] || typeStyles["其他"];
+        const card = document.createElement("div");
+        card.className = "bg-white p-3.5 rounded-xl border cal-border shadow-sm flex flex-col gap-2";
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-bold px-2 py-0.5 rounded-full ${style.badge}">${item.type}</span>
+              <span class="font-bold text-stone-800">${item.subject}</span>
+            </div>
+            ${isEditMode ? `
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button class="edit-btn text-xs bg-stone-100 hover:bg-stone-200 text-stone-700 px-2.5 py-1 rounded-lg transition">編輯</button>
+                <button class="delete-btn text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1 rounded-lg transition">刪除</button>
+              </div>
+            ` : ""}
+          </div>
+          <p class="text-sm text-stone-600 whitespace-pre-wrap leading-relaxed">${item.content}</p>
+        `;
+
+        if (isEditMode) {
+          card.querySelector(".edit-btn").addEventListener("click", () => {
+            editIdInput.value = item.id;
+            modalDateInput.value = item.date;
+            modalWeekdayBadge.textContent = getWeekdayText(item.date);
+            typeInput.value = item.type;
+            subjectInput.value = item.subject;
+            contentInput.value = item.content;
+            formTitle.textContent = "編輯聯絡簿事項";
+            openEntryModal(true);
+          });
+
+          card.querySelector(".delete-btn").addEventListener("click", async () => {
+            if (confirm(`確定要刪除「${item.subject}」這筆事項嗎？`)) {
+              const backupData = {
+                date: item.date,
+                type: item.type,
+                subject: item.subject,
+                content: item.content
+              };
+              await deleteDoc(doc(db, "entries", item.id));
+              undoStack.push({ type: "delete", id: item.id, prevData: backupData });
+              updateUndoButton();
+              showUndoToast(`已刪除「${item.subject}」`);
             }
-        } else {
-            loadSummaryList();
+          });
         }
+
+        dayModalList.appendChild(card);
+      });
     }
 
-    // 登出回到免登入瀏覽模式
-    document.getElementById('logoutBtn').onclick = () => {
-        isLoggedIn = false;
-        isMentor = false;
-        currentUser = "";
-        updateAuthUI();
-        if (page3Content.style.display === 'block') {
-            loadHomeworkBars();
-            if (currentHw && document.getElementById('markingArea').style.display === 'block') {
-                window.selectHw(currentHw, currentHwCreatedBy);
-            }
-        } else {
-            loadSummaryList();
-        }
-    };
-
-    // 切換班級
-    document.getElementById('switchClassBtn').onclick = () => {
-        isLoggedIn = false;
-        isMentor = false;
-        currentUser = "";
-        document.getElementById('markingArea').style.display = 'none';
-        document.getElementById('dashboard').style.display = 'none';
-        document.getElementById('page1').style.display = 'block';
-        loadClassButtons();
-    };
-
-    const tab3Btn = document.getElementById('tab3Btn');
-    const tab4Btn = document.getElementById('tab4Btn');
-    const page3Content = document.getElementById('page3Content');
-    const page4Content = document.getElementById('page4Content');
-
-    tab3Btn.onclick = switchToPage3;
-    tab4Btn.onclick = switchToPage4;
-
-    function switchToPage3() {
-        tab3Btn.className = 'tab-item active';
-        tab4Btn.className = 'tab-item';
-        page3Content.style.display = 'block';
-        page4Content.style.display = 'none';
-        loadHomeworkBars();
+    // 新增/編輯視窗開關
+    function openEntryModal(isEdit = false) {
+      submitBtn.disabled = false;
+      if (!isEdit) {
+        editIdInput.value = "";
+        entryForm.reset();
+        modalDateInput.value = activeDayStr || getTodayString();
+        modalWeekdayBadge.textContent = getWeekdayText(modalDateInput.value);
+        formTitle.textContent = "新增聯絡簿事項";
+      }
+      entryModal.classList.remove("hidden");
+      entryModal.classList.add("flex");
     }
 
-    function switchToPage4() {
-        tab4Btn.className = 'tab-item active';
-        tab3Btn.className = 'tab-item';
-        page4Content.style.display = 'block';
-        page3Content.style.display = 'none';
-        loadSummaryList();
+    function closeEntryModal() {
+      entryModal.classList.add("hidden");
+      entryModal.classList.remove("flex");
+      entryForm.reset();
+      editIdInput.value = "";
+      submitBtn.disabled = false;
     }
 
-    window.jumpToEditHw = (hwName, registeredBy) => {
-        const creator = hwCreatedByMap[hwName] || registeredBy || '導師';
-        switchToPage3();
-        window.selectHw(hwName, creator);
-    };
-
-    window.renameHw = async (oldHwName) => {
-        const creator = hwCreatedByMap[oldHwName] || '導師';
-        if (!canManageHw(creator)) {
-            alert(`⚠️ 您無權限修改由 ${creator} 建立的作業名稱！`);
-            return;
-        }
-        const newHwName = prompt("請輸入新的作業名稱：", oldHwName);
-        if (!newHwName || newHwName.trim() === "" || newHwName.trim() === oldHwName) return;
-
-        const trimmedNewName = newHwName.trim();
-        const batch = writeBatch(db);
-        const oldHwRef = doc(db, "assignments", `${currentClass}_${oldHwName}`);
-        const oldHwSnap = await getDoc(oldHwRef);
-        const oldData = oldHwSnap.exists() ? oldHwSnap.data() : { class: currentClass, createdBy: creator, dateStr: formatDateYMD(new Date()) };
-
-        batch.set(doc(db, "assignments", `${currentClass}_${trimmedNewName}`), { ...oldData, hwName: trimmedNewName });
-        batch.delete(oldHwRef);
-
-        const q = currentClass === "預設班級"
-            ? query(collection(db, "records"), where("hwName", "==", oldHwName))
-            : query(collection(db, "records"), where("class", "==", currentClass), where("hwName", "==", oldHwName));
-        
-        const recSnap = await getDocs(q);
-        recSnap.forEach(d => {
-            const recData = d.data();
-            batch.set(doc(db, "records", `${currentClass}_${recData.seat}_${trimmedNewName}`), { ...recData, hwName: trimmedNewName });
-            batch.delete(d.ref);
-        });
-
-        await batch.commit();
-        if (oldData.dateStr) hwDateMap[trimmedNewName] = oldData.dateStr;
-        alert(`🎉 作業已成功由「${oldHwName}」重新命名為「${trimmedNewName}」！`);
-        if (currentHw === oldHwName) {
-            currentHw = trimmedNewName;
-            document.getElementById('currentHwTitle').innerText = trimmedNewName;
-        }
-        loadHomeworkBars();
-        loadSummaryList();
-    };
-
-    async function loadHomeworkBars() {
-        const container = document.getElementById('hwBarsContainer');
-        const q = currentClass === "預設班級"
-            ? query(collection(db, "assignments"))
-            : query(collection(db, "assignments"), where("class", "==", currentClass));
-
-        const snap = await getDocs(q);
-        container.innerHTML = '';
-        hwCreatedByMap = {};
-        hwDateMap = {};
-
-        if (snap.empty) {
-            container.innerHTML = '<div style="color:#94a3b8; text-align:center;">尚無作業項目！</div>';
-            return;
-        }
-
-        let hwList = [];
-        snap.forEach(d => hwList.push({ id: d.id, ...d.data() }));
-        hwList.sort((a, b) => {
-            const timeA = a.createdAt?.toDate ? a.createdAt.toDate().getTime() : new Date(a.dateStr || '1970-01-01').getTime();
-            const timeB = b.createdAt?.toDate ? b.createdAt.toDate().getTime() : new Date(b.dateStr || '1970-01-01').getTime();
-            return timeA - timeB;
-        });
-
-        hwList.forEach(data => {
-            const hwName = data.hwName;
-            const createdBy = data.createdBy || '導師';
-            const dateStr = data.dateStr || formatDateYMD(new Date());
-            hwCreatedByMap[hwName] = createdBy;
-            hwDateMap[hwName] = dateStr;
-            const canManage = canManageHw(createdBy);
-
-            const item = document.createElement('div');
-            item.className = 'hw-bar-item';
-            item.innerHTML = `
-                <div>
-                    <div class="hw-info-title" onclick="window.selectHw('${hwName}', '${createdBy}')" title="點擊查看全班繳交狀況">📖 [${dateStr}] ${hwName}</div>
-                    <div class="hw-info-sub">登記人：<strong>${createdBy}</strong></div>
-                </div>
-                <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                    ${canManage 
-                        ? `<button style="padding:6px 12px; background:#2563eb; color:white; border:none; border-radius:6px; cursor:pointer;" onclick="window.selectHw('${hwName}', '${createdBy}')">登記</button>
-                           <button style="padding:6px 12px; background:#d97706; color:white; border:none; border-radius:6px; cursor:pointer;" onclick="window.renameHw('${hwName}')">編輯</button>
-                           <button style="padding:6px 12px; background:#ef4444; color:white; border:none; border-radius:6px; cursor:pointer;" onclick="window.deleteHw('${hwName}')">刪除</button>`
-                        : `<button style="padding:6px 12px; background:#64748b; color:white; border:none; border-radius:6px; cursor:pointer;" onclick="window.selectHw('${hwName}', '${createdBy}')">👁️ 查看</button>`}
-                </div>
-            `;
-            container.appendChild(item);
-        });
+    // 更新模式介面
+    function updateModeUI() {
+      if (isEditMode) {
+        modeBadge.textContent = "編輯模式";
+        modeBadge.className = "text-xs bg-amber-300 text-amber-950 font-bold px-2.5 py-0.5 rounded-full";
+        userBadge.textContent = currentUserName;
+        userBadge.classList.remove("hidden");
+        toggleEditModeBtn.textContent = "登出並結束編輯";
+        toggleEditModeBtn.className = "bg-amber-400 hover:bg-amber-300 text-amber-950 px-3.5 py-1.5 rounded-lg text-sm font-bold shadow-sm transition";
+      } else {
+        modeBadge.textContent = "瀏覽模式";
+        modeBadge.className = "text-xs bg-[#2f7d5b]/15 text-[#2f7d5b] font-bold px-2.5 py-0.5 rounded-full";
+        userBadge.classList.add("hidden");
+        toggleEditModeBtn.textContent = "進入編輯模式";
+        toggleEditModeBtn.className = "bg-[#2f7d5b] hover:bg-[#246348] text-white px-3.5 py-1.5 rounded-lg text-sm font-bold shadow-sm transition";
+      }
+      dayModalAddBtn.classList.toggle("hidden", !isEditMode);
+      updateUndoButton();
+      renderCalendar();
+      if (!dayModal.classList.contains("hidden")) renderDayModalList();
     }
 
-    document.getElementById('addHwBtn').onclick = async () => {
-        if (!isLoggedIn) {
-            alert("請先登入後再新增作業！");
-            openLoginModal();
-            return;
-        }
-        const hwName = document.getElementById('newHwInput').value.trim();
-        if (!hwName) return alert("請輸入作業名稱！");
-        const todayStr = formatDateYMD(new Date());
-        await setDoc(doc(db, "assignments", `${currentClass}_${hwName}`), {
-            class: currentClass, hwName, dateStr: todayStr, createdBy: currentUser, createdAt: new Date()
-        });
-        hwCreatedByMap[hwName] = currentUser;
-        hwDateMap[hwName] = todayStr;
-        document.getElementById('newHwInput').value = '';
-        loadHomeworkBars();
-        window.selectHw(hwName, currentUser);
-    };
-
-    window.deleteHw = async (hwName) => {
-        const creator = hwCreatedByMap[hwName] || '導師';
-        if (!canManageHw(creator)) return alert(`⚠️ 您無權限刪除由 ${creator} 建立的作業！`);
-        if (!confirm(`確定要刪除「${hwName}」這項作業嗎？\n⚠️ 此操作將連同全班所有繳交紀錄與缺交總表項目一併刪除！`)) return;
-
-        const batch = writeBatch(db);
-        batch.delete(doc(db, "assignments", `${currentClass}_${hwName}`));
-        const q = currentClass === "預設班級"
-            ? query(collection(db, "records"), where("hwName", "==", hwName))
-            : query(collection(db, "records"), where("class", "==", currentClass), where("hwName", "==", hwName));
-        const recSnap = await getDocs(q);
-        recSnap.forEach(d => batch.delete(d.ref));
-        await batch.commit();
-
-        alert(`已成功刪除「${hwName}」！`);
-        document.getElementById('markingArea').style.display = 'none';
-        loadHomeworkBars();
-        loadSummaryList();
-    };
-
-    document.getElementById('deleteHwInMarkingBtn').onclick = () => { if (currentHw) window.deleteHw(currentHw); };
-
-    window.selectHw = async (hwName, createdBy) => {
-        const creator = createdBy || hwCreatedByMap[hwName] || '導師';
-        const canManage = canManageHw(creator);
-
-        currentHw = hwName;
-        currentHwCreatedBy = creator;
-        document.getElementById('currentHwTitle').innerText = hwName;
-
-        const markingArea = document.getElementById('markingArea');
-        const modeLabel = document.getElementById('markingModeLabel');
-        const modeHint = document.getElementById('markingModeHint');
-        const deleteBtn = document.getElementById('deleteHwInMarkingBtn');
-        const saveBtn = document.getElementById('saveRecordsBtn');
-
-        if (canManage) {
-            markingArea.style.borderColor = '#2563eb';
-            modeLabel.innerText = '✍️ 登記作業：';
-            modeHint.innerText = '點擊切換：❌未交 ➔ ✅已交 ➔ ⚠️有缺漏 ➔ 🔵請假';
-            deleteBtn.style.display = 'inline-block';
-            saveBtn.style.display = 'inline-block';
-        } else {
-            markingArea.style.borderColor = '#94a3b8';
-            modeLabel.innerText = '👁️ 查看作業：';
-            modeHint.innerText = isLoggedIn
-                ? `唯讀模式（僅可查看全班繳交狀況，無法編輯｜登記人：${creator}）`
-                : `唯讀模式（未登入僅可查看，如需登記請點擊右上角「🔐 登入登記」｜登記人：${creator}）`;
-            deleteBtn.style.display = 'none';
-            saveBtn.style.display = 'none';
-        }
-
-        markingArea.style.display = 'block';
-        markingArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-        const q = currentClass === "預設班級"
-            ? query(collection(db, "records"), where("hwName", "==", hwName))
-            : query(collection(db, "records"), where("class", "==", currentClass), where("hwName", "==", hwName));
-        const snap = await getDocs(q);
-        studentStates = {};
-        snap.forEach(d => studentStates[d.data().seat] = d.data().status);
-        renderStudentGrid();
-    };
-
-    function renderStudentGrid() {
-        const grid = document.getElementById('studentGrid');
-        grid.innerHTML = '';
-        const creator = hwCreatedByMap[currentHw] || currentHwCreatedBy || '導師';
-        const canManage = canManageHw(creator);
-
-        currentStudents.forEach(student => {
-            const status = studentStates[student.seat] || 'not_submitted';
-            const card = document.createElement('div');
-            card.className = `clickable-student status-${status}${canManage ? '' : ' readonly'}`;
-            let statusText = "❌ 未交";
-            if (status === 'submitted') statusText = "✅ 已交";
-            if (status === 'incomplete') statusText = "⚠️ 缺漏";
-            if (status === 'leave') statusText = "🔵 請假";
-
-            card.innerHTML = `
-                <div style="font-size:12px; opacity:0.8;">${student.seat} 號</div>
-                <div style="font-weight:bold; font-size:16px; margin:4px 0;">${student.name}</div>
-                <div style="font-size:12px; font-weight:bold;">${statusText}</div>
-            `;
-            if (canManage) {
-                card.onclick = () => {
-                    if (status === 'not_submitted') studentStates[student.seat] = 'submitted';
-                    else if (status === 'submitted') studentStates[student.seat] = 'incomplete';
-                    else if (status === 'incomplete') studentStates[student.seat] = 'leave';
-                    else studentStates[student.seat] = 'not_submitted';
-                    renderStudentGrid();
-                };
-            }
-            grid.appendChild(card);
-        });
+    // 復原機制
+    function updateUndoButton() {
+      undoHeaderBtn.classList.toggle("hidden", !(isEditMode && undoStack.length > 0));
     }
 
-    document.getElementById('saveRecordsBtn').onclick = async () => {
-        const creator = hwCreatedByMap[currentHw] || currentHwCreatedBy || '導師';
-        if (!canManageHw(creator)) return alert("⚠️ 您無權限儲存此作業的變更！");
+    function showUndoToast(message, showUndoBtn = true) {
+      undoToastText.textContent = message;
+      undoToastBtn.style.display = showUndoBtn ? "inline-block" : "none";
+      undoToast.classList.remove("hidden");
+      undoToast.classList.add("flex");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        undoToast.classList.add("hidden");
+        undoToast.classList.remove("flex");
+      }, 5000);
+    }
 
-        const batch = writeBatch(db);
-        const hwDateStr = hwDateMap[currentHw] || formatDateYMD(new Date());
-        currentStudents.forEach(s => {
-            const status = studentStates[s.seat] || 'not_submitted';
-            batch.set(doc(db, "records", `${currentClass}_${s.seat}_${currentHw}`), {
-                class: currentClass, seat: s.seat, name: s.name, hwName: currentHw, status, dateStr: hwDateStr, registeredBy: currentUser
+    async function performUndo() {
+      if (undoStack.length === 0) return;
+      const lastAction = undoStack.pop();
+      updateUndoButton();
+
+      try {
+        if (lastAction.type === "delete") {
+          await setDoc(doc(db, "entries", lastAction.id), { ...lastAction.prevData, updatedAt: serverTimestamp() });
+          showUndoToast(`已復原刪除的「${lastAction.prevData.subject}」`, false);
+        } else if (lastAction.type === "update") {
+          await updateDoc(doc(db, "entries", lastAction.id), { ...lastAction.prevData, updatedAt: serverTimestamp() });
+          showUndoToast(`已復原「${lastAction.prevData.subject}」的修改`, false);
+        } else if (lastAction.type === "create") {
+          await deleteDoc(doc(db, "entries", lastAction.id));
+          showUndoToast(`已復原新增的「${lastAction.subject}」`, false);
+        }
+      } catch (err) {
+        alert("復原失敗：" + err.message);
+      }
+    }
+
+    // 即時監聽 Firestore
+    onSnapshot(
+      entriesCol,
+      (snapshot) => {
+        allItems = [];
+        snapshot.forEach((docSnap) => {
+          allItems.push({ id: docSnap.id, ...docSnap.data() });
+        });
+        renderCalendar();
+        if (!dayModal.classList.contains("hidden")) renderDayModalList();
+      },
+      (error) => {
+        console.error("Firestore 讀取錯誤：", error);
+        alert("無法讀取聯絡簿資料，請確認 Firebase Firestore 規則已設定為 allow read: if true;");
+      }
+    );
+
+    // 儲存表單
+    entryForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isEditMode) return;
+
+      const currentEditId = editIdInput.value;
+      const data = {
+        date: modalDateInput.value,
+        type: typeInput.value,
+        subject: subjectInput.value.trim(),
+        content: contentInput.value.trim(),
+        updatedAt: serverTimestamp()
+      };
+
+      if (!data.date || !data.subject || !data.content) return;
+
+      closeEntryModal();
+
+      try {
+        if (currentEditId) {
+          const oldItem = allItems.find((x) => x.id === currentEditId);
+          if (oldItem) {
+            undoStack.push({
+              type: "update",
+              id: currentEditId,
+              prevData: { date: oldItem.date, type: oldItem.type, subject: oldItem.subject, content: oldItem.content }
             });
-        });
-        await batch.commit();
-        alert(`🎉 「${currentHw}」登記已儲存！`);
-        document.getElementById('markingArea').style.display = 'none';
-        loadHomeworkBars();
-    };
-
-    // ===== 排序與時段篩選事件 =====
-    const summarySortSelect = document.getElementById('summarySortSelect');
-    const summaryPeriodSelect = document.getElementById('summaryPeriodSelect');
-    const customDateRangeBox = document.getElementById('customDateRangeBox');
-    const startDateInput = document.getElementById('startDateInput');
-    const endDateInput = document.getElementById('endDateInput');
-
-    summarySortSelect.onchange = renderSummaryList;
-    summaryPeriodSelect.onchange = () => {
-        customDateRangeBox.style.display = summaryPeriodSelect.value === 'custom' ? 'flex' : 'none';
-        renderSummaryList();
-    };
-    startDateInput.onchange = renderSummaryList;
-    endDateInput.onchange = renderSummaryList;
-
-    function isDateInSelectedPeriod(dateStr) {
-        const period = summaryPeriodSelect.value;
-        if (period === 'all') return true;
-        if (!dateStr) return false;
-
-        const now = new Date();
-        const todayStr = formatDateYMD(now);
-
-        if (period === 'this_week') {
-            const day = now.getDay() || 7;
-            const monday = new Date(now);
-            monday.setDate(now.getDate() - day + 1);
-            return dateStr >= formatDateYMD(monday) && dateStr <= todayStr;
-        }
-        if (period === 'last_2_weeks') {
-            const twoWeeksAgo = new Date(now);
-            twoWeeksAgo.setDate(now.getDate() - 13);
-            return dateStr >= formatDateYMD(twoWeeksAgo) && dateStr <= todayStr;
-        }
-        if (period === 'this_month') {
-            const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
-            return dateStr >= monthStart && dateStr <= todayStr;
-        }
-        if (period === 'custom') {
-            const start = startDateInput.value;
-            const end = endDateInput.value;
-            if (start && dateStr < start) return false;
-            if (end && dateStr > end) return false;
-            return true;
-        }
-        return true;
-    }
-
-    async function loadSummaryList() {
-        const container = document.getElementById('studentMissingContainer');
-        container.innerHTML = '<div style="color:#94a3b8; text-align:center; grid-column:1/-1;">資料載入中...</div>';
-
-        const hwQ = currentClass === "預設班級"
-            ? query(collection(db, "assignments"))
-            : query(collection(db, "assignments"), where("class", "==", currentClass));
-        const hwSnap = await getDocs(hwQ);
-        hwCreatedByMap = {};
-        hwDateMap = {};
-        hwSnap.forEach(d => {
-            const data = d.data();
-            hwCreatedByMap[data.hwName] = data.createdBy || '導師';
-            if (data.dateStr) hwDateMap[data.hwName] = data.dateStr;
-        });
-
-        const recQ = currentClass === "預設班級"
-            ? query(collection(db, "records"))
-            : query(collection(db, "records"), where("class", "==", currentClass));
-        const snap = await getDocs(recQ);
-
-        cachedSummaryRecords = [];
-        snap.forEach(d => cachedSummaryRecords.push({ docId: d.id, ...d.data() }));
-        renderSummaryList();
-    }
-
-    function renderSummaryList() {
-        const container = document.getElementById('studentMissingContainer');
-        let map = {};
-        currentStudents.forEach(s => map[s.seat] = { name: s.name, seat: s.seat, items: [], missingCount: 0 });
-
-        cachedSummaryRecords.forEach(r => {
-            const itemDate = hwDateMap[r.hwName] || r.dateStr;
-            if (r.status !== 'submitted' && map[r.seat] && isDateInSelectedPeriod(itemDate)) {
-                map[r.seat].items.push({ ...r, displayDate: itemDate });
-                if (r.status === 'not_submitted' || r.status === 'incomplete') {
-                    map[r.seat].missingCount++;
-                }
-            }
-        });
-
-        container.innerHTML = '';
-        let studentList = Object.values(map).filter(s => s.missingCount > 0);
-
-        const sortMode = summarySortSelect.value;
-        if (sortMode === 'seat_asc') {
-            studentList.sort((a, b) => a.seat - b.seat);
+          }
+          await updateDoc(doc(db, "entries", currentEditId), data);
+          showUndoToast(`已修改「${data.subject}」`);
         } else {
-            studentList.sort((a, b) => b.missingCount !== a.missingCount ? b.missingCount - a.missingCount : a.seat - b.seat);
+          const newDocRef = await addDoc(entriesCol, data);
+          undoStack.push({ type: "create", id: newDocRef.id, subject: data.subject });
+          showUndoToast(`已新增「${data.subject}」`);
         }
+        updateUndoButton();
+      } catch (err) {
+        alert("儲存失敗：" + err.message);
+      }
+    });
 
-        if (studentList.length === 0) {
-            container.innerHTML = '<div style="text-align:center; color:#22c55e; font-weight:bold; padding:30px; grid-column:1/-1;">🎉 此時段內沒有任何欠繳作業！</div>';
-            return;
-        }
+    // 事件綁定
+    document.getElementById("prevMonthBtn").addEventListener("click", () => {
+      currentMonth--;
+      if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+      renderCalendar();
+    });
+    document.getElementById("nextMonthBtn").addEventListener("click", () => {
+      currentMonth++;
+      if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+      renderCalendar();
+    });
+    document.getElementById("todayBtn").addEventListener("click", () => {
+      const d = new Date();
+      currentYear = d.getFullYear();
+      currentMonth = d.getMonth();
+      renderCalendar();
+    });
 
-        studentList.forEach(student => {
-            const card = document.createElement('div');
-            card.className = 'student-item-card';
+    toggleEditModeBtn.addEventListener("click", async () => {
+      if (isEditMode) {
+        await signOut(auth);
+      } else {
+        openLoginModal();
+      }
+    });
 
-            let itemsHtml = student.items.map(item => {
-                let icon = '❌', statusLabel = '未交', textColor = '#b91c1c';
-                if (item.status === 'incomplete') { icon = '⚠️'; statusLabel = '有缺漏'; textColor = '#b06000'; }
-                else if (item.status === 'leave') { icon = '🔵'; statusLabel = '請假'; textColor = '#1d4ed8'; }
+    document.getElementById("closeLoginX").addEventListener("click", closeLoginModal);
+    document.getElementById("cancelLoginBtn").addEventListener("click", closeLoginModal);
+    loginModal.addEventListener("click", (e) => { if (e.target === loginModal) closeLoginModal(); });
 
-                return `
-                    <li class="missing-item" onclick="window.jumpToEditHw('${item.hwName}', '${item.registeredBy}')" title="點擊查看全班此作業繳交狀況">
-                        <div class="missing-info" style="color: ${textColor};">
-                            <span>${icon}</span>
-                            <span>[${item.displayDate || ''}] <strong>${item.hwName}</strong> (${statusLabel})</span>
-                        </div>
-                        <span class="registrar-tag">登記人: ${item.registeredBy || '導師'}</span>
-                    </li>
-                `;
-            }).join('');
+    undoHeaderBtn.addEventListener("click", performUndo);
+    undoToastBtn.addEventListener("click", performUndo);
 
-            card.innerHTML = `
-                <div class="student-header" onclick="window.openStudentQuickModal(${student.seat}, '${student.name}')" title="點擊查看 ${student.name} 的個人缺交清單">
-                    <div style="display:flex; align-items:center; gap:10px;">
-                        <div class="seat-badge">${student.seat}</div>
-                        <div class="student-name-text" style="color:#0f172a;">${student.name}</div>
-                    </div>
-                    <div style="font-size:13px; color:#ef4444; font-weight:bold; background:#fee2e2; padding:3px 10px; border-radius:12px;">缺 ${student.missingCount} 項</div>
-                </div>
-                <ul class="missing-list">${itemsHtml}</ul>
-            `;
-            container.appendChild(card);
-        });
-    }
+    document.getElementById("closeDayModalX").addEventListener("click", closeDayModal);
+    document.getElementById("dayModalCloseBtn").addEventListener("click", closeDayModal);
+    dayModal.addEventListener("click", (e) => { if (e.target === dayModal) closeDayModal(); });
+    dayModalAddBtn.addEventListener("click", () => openEntryModal(false));
 
-    // ===== 個人缺交作業快速消帳 Modal =====
-    const studentQuickModal = document.getElementById('studentQuickModal');
-    const closeQuickModal = () => { studentQuickModal.style.display = 'none'; };
-    document.getElementById('closeQuickModalBtn').onclick = closeQuickModal;
-    document.getElementById('closeQuickModalTopBtn').onclick = closeQuickModal;
+    document.getElementById("closeModalX").addEventListener("click", closeEntryModal);
+    document.getElementById("cancelEditBtn").addEventListener("click", closeEntryModal);
+    entryModal.addEventListener("click", (e) => { if (e.target === entryModal) closeEntryModal(); });
+    modalDateInput.addEventListener("change", () => { modalWeekdayBadge.textContent = getWeekdayText(modalDateInput.value); });
 
-    window.openStudentQuickModal = (seat, name) => {
-        document.getElementById('quickModalStudentTitle').innerText = `${seat}號 ${name}`;
-        document.getElementById('quickModalHint').innerHTML = isLoggedIn
-            ? '點擊下方作業切換狀態（切換為 <strong>✅ 已交</strong> 並儲存即可消除）：'
-            : '👀 目前為瀏覽模式，如需幫學生消帳請先 <strong>登入系統</strong>。';
-        document.getElementById('saveQuickModalBtn').style.display = isLoggedIn ? 'inline-block' : 'none';
-
-        quickModalEditingItems = cachedSummaryRecords
-            .filter(r => {
-                const itemDate = hwDateMap[r.hwName] || r.dateStr;
-                return r.seat === seat && r.status !== 'submitted' && isDateInSelectedPeriod(itemDate);
-            })
-            .map(r => ({ ...r, dateStr: hwDateMap[r.hwName] || r.dateStr, originalStatus: r.status }));
-
-        renderQuickModalItems();
-        studentQuickModal.style.display = 'flex';
-    };
-
-    function renderQuickModalItems() {
-        const container = document.getElementById('quickModalItemsContainer');
-        container.innerHTML = '';
-
-        quickModalEditingItems.forEach((item) => {
-            const creator = hwCreatedByMap[item.hwName] || item.registeredBy || '導師';
-            const canManage = canManageHw(creator);
-
-            let statusText = "❌ 未交";
-            if (item.status === 'submitted') statusText = "✅ 已交 (儲存後消除)";
-            if (item.status === 'incomplete') statusText = "⚠️ 缺漏";
-            if (item.status === 'leave') statusText = "🔵 請假";
-
-            const div = document.createElement('div');
-            div.className = `quick-clear-item status-${item.status}`;
-            if (!canManage) {
-                div.style.opacity = '0.7';
-                div.style.cursor = 'default';
-            }
-
-            div.innerHTML = `
-                <div>
-                    <div style="font-weight:bold; font-size:15px;">[${item.dateStr || ''}] ${item.hwName}</div>
-                    <div style="font-size:12px; opacity:0.8; margin-top:2px;">登記人：${creator}</div>
-                </div>
-                <div style="font-weight:bold; font-size:14px; flex-shrink:0;">${statusText}</div>
-            `;
-
-            div.onclick = () => {
-                if (!isLoggedIn) {
-                    closeQuickModal();
-                    openLoginModal();
-                    return;
-                }
-                if (!canManage) {
-                    alert(`⚠️ 「${item.hwName}」由 ${creator} 建立，僅建立者或導師可以修改！`);
-                    return;
-                }
-                if (item.status === 'not_submitted') item.status = 'submitted';
-                else if (item.status === 'submitted') item.status = 'incomplete';
-                else if (item.status === 'incomplete') item.status = 'leave';
-                else item.status = 'not_submitted';
-                renderQuickModalItems();
-            };
-            container.appendChild(div);
-        });
-    }
-
-    document.getElementById('saveQuickModalBtn').onclick = async () => {
-        if (!isLoggedIn) {
-            closeQuickModal();
-            openLoginModal();
-            return;
-        }
-        const changedItems = quickModalEditingItems.filter(item => item.status !== item.originalStatus);
-        if (changedItems.length === 0) {
-            closeQuickModal();
-            return;
-        }
-
-        const batch = writeBatch(db);
-        changedItems.forEach(item => {
-            const ref = doc(db, "records", item.docId);
-            batch.set(ref, {
-                class: item.class || currentClass,
-                seat: item.seat,
-                name: item.name,
-                hwName: item.hwName,
-                status: item.status,
-                dateStr: hwDateMap[item.hwName] || item.dateStr || formatDateYMD(new Date()),
-                registeredBy: item.registeredBy || currentUser
-            });
-        });
-
-        await batch.commit();
-        closeQuickModal();
-        alert(`🎉 已更新 ${changedItems.length} 筆作業狀態！`);
-        loadSummaryList();
-    };
-</script>
+    // 初始化
+    updateModeUI();
+  </script>
 </body>
 </html>
